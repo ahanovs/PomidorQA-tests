@@ -17,6 +17,7 @@ Telegram-уведомления; отдельный Stability Check охотит
 - TypeScript
 - Playwright
 - ESLint
+- Allure Report
 - GitHub Actions
 
 ## Установка
@@ -89,6 +90,27 @@ npm run test:e2e
 ```bash
 npm run report
 ```
+
+### Allure-отчёт
+
+Результаты для Allure пишутся при каждом прогоне в `allure-results/` — отдельно
+включать ничего не нужно. Отчёт собирается из них локально:
+
+```bash
+npm run allure:serve    # собрать и сразу открыть в браузере
+npm run allure:report   # только собрать в allure-report/ (статический HTML)
+npm run allure:clean    # убрать allure-results/ и allure-report/
+```
+
+`npm test` и `npm run gate` чистят `allure-results/` перед тестами, поэтому отчёт
+собирается только из свежего прогона (при `gate` — сразу из unit, API и E2E).
+После одиночного запуска одной папки `test:unit` / `test:api` / `test:e2e`
+результаты дописываются к существующим — если это мешает, запустите
+`npm run allure:clean`. Точки истории прогонов копятся в `.allure/history.jsonl`
+(конфиг [allurerc.mjs](allurerc.mjs)) и питают графики трендов. В CI результаты
+трёх джоб складываются в один сводный Allure-отчёт с историей прогонов — он
+публикуется артефактом `allure-report-<run_id>` в джобе Summary, а файл истории
+кэшируется между запусками.
 
 ## Покрытие требований
 
@@ -177,7 +199,7 @@ Quality (ESLint + TypeScript)      ← статика, без браузера
                             E2E (Chromium)      ← живой стенд aiqa.su
                                     │
                                     ▼
-                          Summary & Notify      ← GitHub Actions Summary + Telegram
+                          Summary & Notify      ← GitHub Actions Summary + Allure + Telegram
 ```
 
 | Джоба | Что делает | Комментарий |
@@ -186,13 +208,14 @@ Quality (ESLint + TypeScript)      ← статика, без браузера
 | **Unit tests** | `npm run test:unit` | чистая логика, без сети |
 | **API tests** | `npm run test:api` | мок-сервер стартует внутри спека |
 | **E2E (Chromium)** | `npm run test:e2e` | общий стенд; гейт `needs` не пустит её после падения быстрых джоб |
-| **Summary & Notify** | метрики из JSON-отчётов + Telegram Bot API | итоговая страница запуска и уведомление в чат |
+| **Summary & Notify** | метрики из JSON-отчётов + сборка сводного Allure-отчёта + Telegram Bot API | итоговая страница запуска, артефакт с Allure-отчётом и уведомление в чат |
 
 Что ещё даёт pipeline:
 
 - **Summary** — у каждого запуска есть страница: таблица проверок, ветка, коммит, автор,
   ссылка на лог и **метрики прогона** — тесты по уровням, статусы, flaky rate, время.
-- **Артефакты** — HTML-отчёт Playwright, JSON- и JUnit-отчёты, трейсы, скриншоты и видео
+- **Артефакты** — HTML-отчёт Playwright, сводный Allure-отчёт (результаты всех
+  джоб + история прогонов), JSON- и JUnit-отчёты, трейсы, скриншоты и видео
   падений из `test-results/`; хранятся 14 дней.
 - **Кэш браузера** — бинарники Chromium кэшируются между запусками по ключу от `package-lock.json`.
 - **Concurrency** — новый пуш в ту же ветку отменяет устаревший прогон, экономя минуты runner'а.

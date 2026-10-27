@@ -98,6 +98,16 @@ jobs:
             test-results/junit.xml
           retention-days: 14
 
+      # Allure-результаты уедут в джобу Summary и лягут в общий сводный отчёт.
+      - name: Upload Allure results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-results-unit-${{ github.run_id }}
+          path: allure-results/
+          retention-days: 14
+          if-no-files-found: ignore
+
   # 3. API — HTTP-тесты против локального мок-сервера; браузер не нужен.
   api:
     name: API tests
@@ -132,6 +142,16 @@ jobs:
             test-results/report.json
             test-results/junit.xml
           retention-days: 14
+
+      # Allure-результаты уедут в джобу Summary и лягут в общий сводный отчёт.
+      - name: Upload Allure results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-results-api-${{ github.run_id }}
+          path: allure-results/
+          retention-days: 14
+          if-no-files-found: ignore
 
   # 4. E2E — самая дорогая проверка: живой общий стенд aiqa.su и браузер.
   # Гейт `needs` не даст ей стартовать, если статика или быстрые тесты упали.
@@ -183,6 +203,16 @@ jobs:
             test-results/junit.xml
           retention-days: 14
 
+      # Allure-результаты уедут в джобу Summary и лягут в общий сводный отчёт.
+      - name: Upload Allure results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-results-e2e-${{ github.run_id }}
+          path: allure-results/
+          retention-days: 14
+          if-no-files-found: ignore
+
       # Сохраняем HTML-отчёт после завершения тестов — и после успеха, и после падения.
       - name: Upload Playwright report
         if: ${{ !cancelled() }}
@@ -213,7 +243,8 @@ jobs:
     needs: [quality, unit, api, e2e]
     # `always()` — джоба получает слово и после падения, и после отмены соседей.
     if: ${{ always() }}
-    timeout-minutes: 5
+    # Сюда добавились npm ci и сборка Allure-отчёта — 5 минут впритык.
+    timeout-minutes: 10
     runs-on: ubuntu-latest
 
     # Токен по умолчанию может не иметь прав на actions API — выдаём явно:
@@ -232,6 +263,17 @@ jobs:
       # metrics.mjs — файл репозитория: без checkout шагу метрик нечего запускать.
       - name: Checkout repository
         uses: actions/checkout@v6
+
+      # Node и зависимости нужны джобе не для тестов, а для Allure CLI —
+      # он входит в devDependencies и собирает сводный отчёт из результатов джоб.
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install npm dependencies
+        run: npm ci
 
       # JSON-отчёты трёх джоб собираем в отдельные папки; если джоба не доехала,
       # продолжаем с пометкой — metrics.mjs умеет жить без части отчётов.
@@ -258,6 +300,79 @@ jobs:
         with:
           name: e2e-json-report-${{ github.run_id }}
           path: metrics/e2e
+
+      # Allure-результаты трёх джоб складываем в одну папку: имена файлов — UUID,
+      # коллизий нет, а отчёт получает все уровни пирамиды сразу. Если джоба не
+      # доехала, собираем отчёт по оставшимся — частичная картина полезнее пустоты.
+      - name: Download unit Allure results
+        if: ${{ always() }}
+        continue-on-error: true
+        uses: actions/download-artifact@v7
+        with:
+          name: allure-results-unit-${{ github.run_id }}
+          path: allure-results
+
+      - name: Download API Allure results
+        if: ${{ always() }}
+        continue-on-error: true
+        uses: actions/download-artifact@v7
+        with:
+          name: allure-results-api-${{ github.run_id }}
+          path: allure-results
+
+      - name: Download E2E Allure results
+        if: ${{ always() }}
+        continue-on-error: true
+        uses: actions/download-artifact@v7
+        with:
+          name: allure-results-e2e-${{ github.run_id }}
+          path: allure-results
+
+      # Информация о прогоне на главной странице отчёта (вкладка Environment).
+      - name: Write Allure environment info
+        if: ${{ always() }}
+        run: |
+          mkdir -p allure-results
+          cat > allure-results/environment.properties <<EOF
+          Branch=${{ github.ref_name }}
+          Commit=${{ github.sha }}
+          Author=${{ github.actor }}
+          Event=${{ github.event_name }}
+          Run=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          EOF
+
+      # Тренды: Allure 3 читает прошлые точки истории из .allure/history.jsonl
+      # (см. allurerc.mjs) и дописывает текущую. Файл кэшируется между запусками;
+      # ключ с run_id и префикс по ветке дают каждой ветке свою линию тренда.
+      - name: Restore Allure history
+        if: ${{ always() }}
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: .allure
+          key: allure-history-${{ github.ref_name }}-${{ github.run_id }}
+          restore-keys: |
+            allure-history-${{ github.ref_name }}-
+
+      - name: Generate Allure report
+        if: ${{ always() }}
+        run: npx allure generate allure-results --clean --output allure-report
+
+      - name: Save Allure history cache
+        if: ${{ always() }}
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: .allure
+          key: allure-history-${{ github.ref_name }}-${{ github.run_id }}
+
+      - name: Upload Allure report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-report-${{ github.run_id }}
+          path: allure-report/
+          retention-days: 14
 
       - name: Append run metrics to summary
         if: ${{ always() }}
@@ -299,6 +414,7 @@ jobs:
             echo "| 📦 Коммит | [\`${GITHUB_SHA::7}\`](${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}) |"
             echo "| 👤 Автор | ${{ github.actor }} |"
             echo "| ⚡ Событие | \`${{ github.event_name }}\` |"
+            echo "| 📊 Allure-отчёт | [артефакт \`allure-report\`](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts) |"
             echo ""
             echo "▶️ [Полный лог запуска]($run_url)"
           } >> "$GITHUB_STEP_SUMMARY"

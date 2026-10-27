@@ -15,6 +15,10 @@ const reporters: ReporterDescription[] = [
   ["list"],
   // В CI пишем HTML-artifact, но не пытаемся открыть браузерное окно на headless-runner.
   ["html", { open: process.env.CI ? "never" : "on-failure" }],
+  // Allure-результаты пишутся при каждом прогоне в allure-results/: локально отчёт
+  // из них собирает `npm run allure:report`, в CI результаты трёх джоб складываются
+  // в один сводный отчёт в джобе Summary (.github/workflows/playwright.yml).
+  ["allure-playwright", { resultsDir: "allure-results" }],
 ];
 if (jsonReport) {
   reporters.push(["json", { outputFile: jsonReport }]);
