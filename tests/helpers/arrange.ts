@@ -38,18 +38,40 @@ export async function createHostWithSkillAndSlot(
 
   const hostRegistered = await registerUserViaApi(context.request, host);
   await hostProfile.open();
-  await hostProfile.addSkill(params.skillTag, params.skillType ?? "can_help");
-  await hostProfile.skillChip(params.skillTag).waitFor({
-    state: "visible",
-    timeout: 10_000,
-  });
+
+  // Стенд изредка отвечает 5xx на сохранение формы — страница крешится
+  // ("Application error"), и подготовка данных срывается. Один повтор
+  // с чистой загрузки страницы возвращает устойчивость arrange.
+  const addSkill = async () => {
+    await hostProfile.addSkill(params.skillTag, params.skillType ?? "can_help");
+    await hostProfile.skillChip(params.skillTag).waitFor({
+      state: "visible",
+      timeout: 10_000,
+    });
+  };
+  try {
+    await addSkill();
+  } catch {
+    console.warn(`arrange: чип навыка ${params.skillTag} не появился, повторяю`);
+    await hostProfile.open();
+    await addSkill();
+  }
 
   await hostBooking.goToSlots();
-  await hostBooking.addSlot(params.slotDate ?? tomorrowDate(), params.slotTime);
-  await hostBooking.slotCard(params.slotTime).waitFor({
-    state: "visible",
-    timeout: 10_000,
-  });
+  const addSlot = async () => {
+    await hostBooking.addSlot(params.slotDate ?? tomorrowDate(), params.slotTime);
+    await hostBooking.slotCard(params.slotTime).waitFor({
+      state: "visible",
+      timeout: 10_000,
+    });
+  };
+  try {
+    await addSlot();
+  } catch {
+    console.warn(`arrange: слот ${params.slotTime} не появился, повторяю`);
+    await hostBooking.goToSlots();
+    await addSlot();
+  }
 
   return { host, hostId: hostRegistered.id, hostPage, hostProfile, hostBooking };
 }
