@@ -95,9 +95,15 @@ export class ProfilePage {
         skillTag: string,
         type: "can_help" | "want_to_learn",
     ): Promise<void> {
+        const saved = this.page.waitForResponse(
+            (response) =>
+                response.url().endsWith(ROUTES.profile) &&
+                response.request().method() === "POST",
+        );
         await this.skillInput.fill(skillTag);
         await this.skillTypeSelect.selectOption(type);
         await this.addSkillButton.click();
+        await saved;
     }
 
     async addCanHelpSkill(skillTag: string): Promise<void> {

@@ -21,9 +21,15 @@ export class LoginPage {
     }
 
     async login(email: string, password: string): Promise<void> {
+        const response = this.page.waitForResponse(
+            (r) =>
+                r.url().endsWith(ROUTES.login) &&
+                r.request().method() === "POST",
+        );
         await this.emailInput.fill(email);
         await this.passwordInput.fill(password);
         await this.submitButton.click();
+        await response;
     }
 
     async logout(): Promise<void> {
