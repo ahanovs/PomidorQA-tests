@@ -93,6 +93,9 @@ npm run report
 
 ### Allure-отчёт
 
+Последний отчёт публикуется онлайн: **[ahanovs.github.io/PomidorQA-tests](https://ahanovs.github.io/PomidorQA-tests/)** —
+джоба Summary разворачивает его на Pages после каждого прогона на `main`.
+
 Результаты для Allure пишутся при каждом прогоне в `allure-results/` — отдельно
 включать ничего не нужно. Отчёт собирается из них локально:
 
