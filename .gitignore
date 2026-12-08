@@ -7,3 +7,10 @@ allure-report/
 .env
 .env.local
 *.log
+
+# служебные каталоги ZCode: заметки сессий, планы, артефакты прогонов
+.zcode/notes/
+.zcode/plans/
+.zcode/pdf-guide/
+.zcode/stab/
+.zcodeignore
