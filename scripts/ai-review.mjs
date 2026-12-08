@@ -150,7 +150,9 @@ const expectedHeadSha = requiredEnv("AI_REVIEW_HEAD_SHA");
 const githubToken =
   process.env.GITHUB_TOKEN ||
   execFileSync("gh", ["auth", "token"], { encoding: "utf8" }).trim();
-const polzaKey = requiredEnv("POLZA_AI_API_KEY");
+// Ключ Polza — единственная необязательная переменная: без него ревьюер
+// остаётся артефактом курса и пропускает работу в main() (см. polzaKey guard).
+const polzaKey = process.env.POLZA_AI_API_KEY;
 const githubApiUrl = (process.env.GITHUB_API_URL || "https://api.github.com").replace(
   /\/$/,
   "",
@@ -604,6 +606,13 @@ async function main() {
   const prepared = prepareDiff(await getReviewFiles(pull));
   if (!prepared.diff.trim()) {
     console.log("В PR нет изменений автотестов или их конфигурации — AI-ревью пропущено.");
+    return;
+  }
+
+  if (!polzaKey) {
+    console.log(
+      "POLZA_AI_API_KEY не задан — ревьюер сохранён как артефакт курса, ревью пропущено.",
+    );
     return;
   }
 
