@@ -248,10 +248,13 @@ jobs:
     runs-on: ubuntu-latest
 
     # Токен по умолчанию может не иметь прав на actions API — выдаём явно:
-    # contents нужен для checkout, actions — за run_duration_ms для Telegram.
+    # contents нужен для checkout, actions — за run_duration_ms для Telegram,
+    # pages + id-token — за публикацию Allure-отчёта на GitHub Pages.
     permissions:
       contents: read
       actions: read
+      pages: write
+      id-token: write
 
     env:
       # Секреты пробрасываются на уровне job, чтобы шаг мог проверить их наличие
@@ -366,6 +369,22 @@ jobs:
           path: .allure
           key: allure-history-${{ github.ref_name }}-${{ github.run_id }}
 
+      # Публикация сводного отчёта на GitHub Pages: живая ссылка вместо скачивания
+      # артефакта. Только main — прогонам PR публикой управлять не положено.
+      - name: Configure GitHub Pages
+        if: ${{ always() && github.ref == 'refs/heads/main' }}
+        uses: actions/configure-pages@v5
+
+      - name: Upload Allure report to Pages
+        if: ${{ always() && github.ref == 'refs/heads/main' }}
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: allure-report
+
+      - name: Deploy Allure report to GitHub Pages
+        if: ${{ always() && github.ref == 'refs/heads/main' }}
+        uses: actions/deploy-pages@v4
+
       - name: Upload Allure report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
@@ -414,7 +433,7 @@ jobs:
             echo "| 📦 Коммит | [\`${GITHUB_SHA::7}\`](${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}) |"
             echo "| 👤 Автор | ${{ github.actor }} |"
             echo "| ⚡ Событие | \`${{ github.event_name }}\` |"
-            echo "| 📊 Allure-отчёт | [артефакт \`allure-report\`](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts) |"
+            echo "| 📊 Allure-отчёт | [онлайн](https://ahanovs.github.io/PomidorQA-tests/) · [артефакт \`allure-report\`](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts) |"
             echo ""
             echo "▶️ [Полный лог запуска]($run_url)"
           } >> "$GITHUB_STEP_SUMMARY"
