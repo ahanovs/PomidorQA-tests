@@ -85,6 +85,15 @@ npm run test:api
 npm run test:e2e
 ```
 
+### E2E-тесты в Firefox (кросс-браузерность)
+
+```bash
+npm run test:e2e:firefox   # тот же набор, проект e2e-firefox
+```
+
+В CI оба браузера не гоняются на каждый PR (удвоило бы конвейер): джоба
+«E2E Firefox (smoke)» проверяет быстрые спеки, полный набор — локальная команда.
+
 ### HTML-отчёт Playwright
 
 ```bash

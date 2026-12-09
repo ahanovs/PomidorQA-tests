@@ -57,5 +57,20 @@ export default defineConfig({
         video: "retain-on-failure",
       },
     },
+    {
+      // Кросс-браузерный smoke: тот же набор E2E в Firefox. Полный прогон
+      // обоих браузеров на каждый PR удвоил бы время конвейера, поэтому
+      // в CI гоняются быстрые спеки (см. E2E Firefox в playwright.yml),
+      // полный набор — локально `npm run test:e2e:firefox`.
+      name: "e2e-firefox",
+      testDir: "./tests/e2e",
+      use: {
+        ...devices["Desktop Firefox"],
+        baseURL: process.env.POMIDORQA_BASE_URL ?? "https://aiqa.su",
+        trace: "retain-on-failure",
+        screenshot: "only-on-failure",
+        video: "retain-on-failure",
+      },
+    },
   ],
 });
