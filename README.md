@@ -198,7 +198,7 @@ tests/e2e/         E2E-тесты
 tests/helpers/     подготовка данных и вход пользователей
 tests/pages/       Page Object Model: локаторы и действия на экранах
 scripts/           метрики прогона (metrics.mjs) и AI-ревьюер
-docs/              матрица покрытия и документация AI-ревьюера
+docs/              матрица покрытия, гайд «Как читать автотесты» (PDF), документация AI-ревьюера
 .github/workflows/ CI-workflow GitHub Actions
 ```
 
