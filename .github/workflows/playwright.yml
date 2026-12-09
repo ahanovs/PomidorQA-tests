@@ -281,7 +281,10 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run E2E tests
-        run: npm run test:e2e
+        # visual-regression гоняется в своей джобе: на первом снятии базлайнов
+        # (dispatch с update-snapshots) её падения «snapshot doesn't exist»
+        # здесь не должны краснить основной E2E-конвейер.
+        run: npx playwright test --project=e2e --grep-invert "Визуальная регрессия"
         env:
           # CI-режим: один worker и retry — общий стенд не любит параллельных пользователей.
           CI: true
