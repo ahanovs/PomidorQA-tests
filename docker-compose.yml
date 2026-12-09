@@ -1,0 +1,10 @@
+# Smoke: unit + API внутри контейнера (стендонезависимые уровни).
+# E2E против живого стенда в контейнере — вручную:
+#   docker compose run --rm tests npm run test:e2e
+services:
+  tests:
+    build: .
+    volumes:
+      - ./test-results:/app/test-results # дампы падений остаются на хосте
+    command: >
+      sh -c "npm run test:unit && npm run test:api"

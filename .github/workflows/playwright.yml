@@ -236,6 +236,22 @@ jobs:
           # На полностью зелёном прогоне каталог пуст — это не ошибка загрузки.
           if-no-files-found: ignore
 
+  # Docker smoke: контейнер собирается, стендонезависимые уровни (unit, API)
+  # зелёные внутри. E2E в контейнере гоняется вручную (см. README «Запуск
+  # в Docker») — на каждый PR он добавил бы ~13 минут.
+  docker:
+    name: Docker Compose (smoke)
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      # Docker и compose v2 предустановлены на ubuntu-latest
+      - name: Build and run unit+API inside compose
+        run: docker compose up --build --abort-on-container-exit --exit-code-from tests
+
   # 5. Summary & Notify — итоговая страница запуска и Telegram-уведомление.
   # Собирает статусы всех проверок, даже когда что-то упало или не стартовало.
   summary:
@@ -440,7 +456,9 @@ jobs:
 
       - name: Send Telegram notification
         # Пока секреты не заданы, шаг просто пропускается — CI от этого не краснеет.
-        if: ${{ env.TELEGRAM_BOT_TOKEN != '' && env.TELEGRAM_CHAT_ID != '' }}
+        # !cancelled(): отменённый прогон (concurrency в пользу свежего пуша
+        # при серии мержей) уведомления не заслуживает — придёт итог свежего.
+        if: ${{ !cancelled() && env.TELEGRAM_BOT_TOKEN != '' && env.TELEGRAM_CHAT_ID != '' }}
         run: |
           run_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
 

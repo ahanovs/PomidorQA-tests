@@ -115,6 +115,25 @@ npm run allure:clean    # убрать allure-results/ и allure-report/
 публикуется артефактом `allure-report-<run_id>` в джобе Summary, а файл истории
 кэшируется между запусками.
 
+## Запуск в Docker
+
+Контейнер = Node + зависимости + браузеры Playwright (официальный образ
+Microsoft, версия совпадает с lock-файлом). Smoke — стендонезависимые уровни:
+
+```
+docker compose up --build --abort-on-container-exit --exit-code-from tests
+```
+
+Эта пара (unit + API) проверяется джобой «Docker Compose (smoke)» на каждый PR.
+E2E в контейнере — против живого стенда, гоняется вручную:
+
+```
+docker compose run --rm tests npm run test:e2e
+```
+
+Дампы падений остаются на хосте (`test-results/`). При смене версии
+`@playwright/test` обновить тег базового образа в `Dockerfile`.
+
 ## Покрытие требований
 
 Покрытие считается от спецификации — [requirements.md](requirements.md), 50 функциональных

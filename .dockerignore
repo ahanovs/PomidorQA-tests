@@ -1,0 +1,15 @@
+.git
+node_modules
+test-results
+playwright-report
+allure-results
+allure-report
+.allure
+docs
+.github
+.zcode
+.githooks
+*.md
+*.pdf
+Dockerfile
+docker-compose.yml
