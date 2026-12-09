@@ -2,6 +2,9 @@
   "name": "pomidorqa-course-tests",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": ">=20"
+  },
   "description": "Автотесты PomidorQA (aiqa.su/pomidorqa) на Playwright + TypeScript: unit/API/E2E, Page Object Model, Allure, GitHub Actions с метриками прогона и Stability Check. Вырос из учебного репозитория марафона «Автоматизация на Playwright + TypeScript»",
   "scripts": {
     "test": "node scripts/clean-allure.mjs && playwright test",
