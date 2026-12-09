@@ -17,7 +17,8 @@
     "report": "playwright show-report",
     "allure:serve": "node scripts/generate-allure.mjs && allure open allure-report",
     "allure:report": "node scripts/generate-allure.mjs",
-    "allure:clean": "node scripts/clean-allure.mjs --report"
+    "allure:clean": "node scripts/clean-allure.mjs --report",
+    "test:e2e:firefox": "playwright test --project=e2e-firefox"
   },
   "devDependencies": {
     "@playwright/test": "^1.55.0",
