@@ -14,3 +14,6 @@ allure-report/
 .zcode/pdf-guide/
 .zcode/stab/
 .zcodeignore
+
+# личный гайд, не часть репозитория
+docs/Как-читать-автотесты.pdf
