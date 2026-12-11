@@ -16,7 +16,7 @@ tests/pages/      экран: локаторы и клики
 
 В spec — кейс. В хелпере — пользователь. В странице — «сохрани имя».
 
-Не клади `registerUser` в `ProfilePage` или `BookingPage`.  
+Не клади `registerUser` в `ProfilePage` или другую страницу.  
 Не клади `getByLabel` в spec, если страница уже есть.
 
 ---
@@ -28,8 +28,9 @@ tests/pages/      экран: локаторы и клики
 | Живёт в | Что туда |
 |---|---|
 | `helpers/user.ts` | тип, фабрика, регистрация, логин |
+| `helpers/booking.ts` | сценарий брони: найти хоста, забронировать слот |
 | `pages/profile-page.ts` | `goto`, `saveName`, `addSkill`, поля формы |
-| `pages/booking-page.ts` | каталог, календарь, модалка брони |
+| `pages/<экран>-page.ts` | один экран — один файл: каталог, слоты, «Мои встречи»; окно брони — `booking-dialog.ts` |
 | spec | `beforeEach`, вызовы методов, `expect` |
 
 Имя метода — смысл, не клик: `saveName`, не `clickSaveButton`.
@@ -100,7 +101,7 @@ test.describe("Профиль")                    // страница / фич�
 
 Сначала `getByRole` / `getByLabel` / `getByTestId`.
 
-Повторился якорь — в `ProfilePage` / `BookingPage`, не копипаста по spec.
+Повторился якорь — в Page Object своего экрана, не копипаста по spec.
 
 ---
 

@@ -333,12 +333,13 @@ Summary & Notify                     ← после всех: статусы с�
 | `src/pyramid/slots.ts`, `mock-booking-api.ts` | без изменений |
 | `tests/unit/slots.spec.ts` | правки ~6 строк из 71 |
 | `tests/api/booking-api.spec.ts` | правки ~19 строк из 132 |
-| `tests/e2e/booking-flow.spec.ts` | переписан: 160 добавленных / 112 удалённых строк |
+| `tests/e2e/booking-flow.spec.ts` | переписан: 136 добавленных / 112 удалённых строк |
 | `tests/e2e/login-error.spec.ts` | переписан: 47+/42− |
 
 15 e2e-спеков добавлены сверх двух эталонных. Написано с нуля в ходе марафона: хелперы
-(`user`, `arrange`, `dates`), Page Object'ы (`LoginPage`, `ProfilePage`, `BookingPage`,
-`RegisterPage`), матрица покрытия, CI (Quality → Unit / API → E2E, Firefox,
+(`user`, `arrange`, `dates`, `booking`), Page Object'ы по экранам (`LoginPage`,
+`RegisterPage`, `ProfilePage`, `CatalogPage`, `PersonPage`, `SlotsPage`, `BookingsPage`,
+`BookingDialog`), матрица покрытия, CI (Quality → Unit / API → E2E, Firefox,
 визуальная регрессия, Docker, Summary), Stability Check, скрипт метрик.
 
 ## Конвейер работы с ИИ
