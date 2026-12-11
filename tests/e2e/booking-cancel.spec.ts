@@ -9,7 +9,8 @@ import {
   registerUserViaApi,
 } from "../helpers/user";
 import { createHostWithSkillAndSlot } from "../helpers/arrange";
-import { BookingPage } from "../pages/booking-page";
+import { bookHostSlot } from "../helpers/booking";
+import { BookingsPage } from "../pages/bookings-page";
 
 test.describe("Бронирование: отмена встречи", () => {
   const contexts: BrowserContext[] = [];
@@ -32,7 +33,7 @@ test.describe("Бронирование: отмена встречи", () => {
     contexts.push(guestContext);
 
     const guestPage = await guestContext.newPage();
-    const guestBookingPage = new BookingPage(guestPage);
+    const guestBookings = new BookingsPage(guestPage);
 
     const host = await test.step("Хост: готовим профиль с навыком и свободным слотом на завтра", () =>
       createHostWithSkillAndSlot(browser, contexts, {
@@ -41,10 +42,9 @@ test.describe("Бронирование: отмена встречи", () => {
         slotTime: "12:00",
       }),
     );
-    const hostBookingPage = host.hostBooking;
 
     await test.step("Хост: видит добавленный слот", async () => {
-      await expect(hostBookingPage.slotCard("12:00")).toBeVisible({
+      await expect(host.hostSlots.slotCard("12:00")).toBeVisible({
         timeout: 10_000,
       });
     });
@@ -53,71 +53,37 @@ test.describe("Бронирование: отмена встречи", () => {
       await registerUserViaApi(guestContext.request, guest);
     });
 
-    await test.step("Гость: открывает каталог", async () => {
-      await guestBookingPage.openCatalog();
-    });
-
-    await test.step("Гость: ищет хоста по навыку", async () => {
-      await guestBookingPage.findPersonBySkill(skillTag);
-    });
-
-    await test.step("Гость: открывает карточку хоста", async () => {
-      await guestBookingPage.openPersonCard(host.host.name);
-    });
-
-    await test.step("Гость: видит доступный слот", async () => {
-      await expect(guestBookingPage.calendarDayChip()).toBeVisible({
-        timeout: 10_000,
-      });
-    });
-
-    await test.step("Гость: выбирает свободный слот", async () => {
-      await guestBookingPage.selectFirstSlot();
-    });
-
-    await test.step("Гость: видит диалог подтверждения бронирования", async () => {
-      await expect(guestBookingPage.bookingConfirmDialog).toBeVisible({
-        timeout: 15_000,
-      });
-    });
-
-    await test.step("Гость: подтверждает бронирование", async () => {
-      await guestBookingPage.confirmBooking();
-    });
-
-    await test.step("Гость: видит успешное бронирование", async () => {
-      await expect(guestBookingPage.bookingConfirmSuccess).toBeVisible({
-        timeout: 15_000,
-      });
-    });
+    await test.step("Гость бронирует слот хоста", () =>
+      bookHostSlot(guestPage, skillTag, host.host.name, "12:00"),
+    );
 
     await test.step("Гость: открывает «Мои встречи»", async () => {
-      await guestBookingPage.openBookings();
+      await guestBookings.open();
     });
 
     await test.step("Гость: видит будущую встречу с хостом", async () => {
-      await expect(guestBookingPage.bookingCardName()).toHaveText(host.host.name, {
+      await expect(guestBookings.firstCardName()).toHaveText(host.host.name, {
         timeout: 10_000,
       });
     });
 
     await test.step("Гость: отменяет встречу", async () => {
-      await guestBookingPage.cancelFirstBooking();
+      await guestBookings.cancelFirstMeeting();
     });
 
     await test.step("Гость: будущих встреч больше нет", async () => {
-      await expect(guestBookingPage.bookingsCards).toHaveCount(0);
+      await expect(guestBookings.upcomingCards).toHaveCount(0);
     });
 
     await test.step("Гость: видит отменённую встречу в прошедших", async () => {
-      await expect(guestBookingPage.pastBookingCardName()).toHaveText(host.host.name);
-      await expect(guestBookingPage.pastBookingCardStatus()).toContainText(
+      await expect(guestBookings.pastCardName()).toHaveText(host.host.name);
+      await expect(guestBookings.pastCardStatus()).toContainText(
         "отменено",
       );
     });
 
     await test.step("Гость: у отменённой встречи нет кнопки «Отменить»", async () => {
-      const pastCard = guestBookingPage.pastBookingCard(host.host.name);
+      const pastCard = guestBookings.pastCard(host.host.name);
       await expect(pastCard).toBeVisible();
       await expect(
         pastCard.getByRole("button", { name: "Отменить" }),
@@ -129,16 +95,16 @@ test.describe("Бронирование: отмена встречи", () => {
     });
 
     await test.step("После reload гость видит отменённую встречу", async () => {
-      await expect(guestBookingPage.pastBookingCardName()).toHaveText(host.host.name, {
+      await expect(guestBookings.pastCardName()).toHaveText(host.host.name, {
         timeout: 10_000,
       });
-      await expect(guestBookingPage.pastBookingCardStatus()).toContainText(
+      await expect(guestBookings.pastCardStatus()).toContainText(
         "отменено",
       );
     });
 
     await test.step("Хост: открывает «Мои встречи»", async () => {
-      await hostBookingPage.openBookings();
+      await host.hostBookings.open();
     });
 
     await test.step("Хост: перезагружает страницу", async () => {
@@ -146,16 +112,16 @@ test.describe("Бронирование: отмена встречи", () => {
     });
 
     await test.step("После reload хост не видит будущую встречу", async () => {
-      await expect(hostBookingPage.bookingsCards).toHaveCount(0, {
+      await expect(host.hostBookings.upcomingCards).toHaveCount(0, {
         timeout: 10_000,
       });
     });
 
     await test.step("После reload хост видит отменённую встречу", async () => {
-      await expect(hostBookingPage.pastBookingCardName()).toHaveText(guest.name, {
+      await expect(host.hostBookings.pastCardName()).toHaveText(guest.name, {
         timeout: 10_000,
       });
-      await expect(hostBookingPage.pastBookingCardStatus()).toContainText(
+      await expect(host.hostBookings.pastCardStatus()).toContainText(
         "отменено",
       );
     });

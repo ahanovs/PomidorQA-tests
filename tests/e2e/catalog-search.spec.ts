@@ -2,6 +2,7 @@ import {
   expect,
   test,
   type BrowserContext,
+  type Page,
 } from "@playwright/test";
 import {
   cleanupUsersViaApi,
@@ -9,13 +10,15 @@ import {
   registerUserViaApi,
 } from "../helpers/user";
 import { createHostWithSkillAndSlot } from "../helpers/arrange";
-import { BookingPage } from "../pages/booking-page";
+import { CatalogPage } from "../pages/catalog-page";
+import { PersonPage } from "../pages/person-page";
 
 test.describe("Каталог: поиск по навыку", () => {
   const contexts: BrowserContext[] = [];
 
   let guest: ReturnType<typeof makeUser>;
-  let guestBooking: BookingPage;
+  let guestPage: Page;
+  let guestCatalog: CatalogPage;
 
   test.beforeEach(async ({ browser }) => {
     guest = makeUser("catalog-guest", Date.now());
@@ -23,7 +26,8 @@ test.describe("Каталог: поиск по навыку", () => {
     const guestContext = await browser.newContext();
     contexts.push(guestContext);
 
-    guestBooking = new BookingPage(await guestContext.newPage());
+    guestPage = await guestContext.newPage();
+    guestCatalog = new CatalogPage(guestPage);
 
     await registerUserViaApi(guestContext.request, guest);
   });
@@ -45,26 +49,28 @@ test.describe("Каталог: поиск по навыку", () => {
     );
 
     await test.step("Гость открывает каталог и ищет по навыку", async () => {
-      await guestBooking.openCatalog();
-      await guestBooking.findPersonBySkill(skillTag);
+      await guestCatalog.open();
+      await guestCatalog.findPersonBySkill(skillTag);
     });
 
     await test.step("Гость видит карточку хоста в выдаче", async () => {
-      await expect(guestBooking.personCard(host.host.name)).toBeVisible({
+      await expect(guestCatalog.personCard(host.host.name)).toBeVisible({
         timeout: 10_000,
       });
     });
 
     await test.step("Гость открывает карточку хоста", async () => {
-      await guestBooking.openPersonCard(host.host.name);
+      await guestCatalog.openPersonCard(host.host.name);
     });
 
+    const guestPerson = new PersonPage(guestPage);
+
     await test.step("Карточка хоста содержит имя", async () => {
-      await expect(guestBooking.personName).toHaveText(host.host.name);
+      await expect(guestPerson.nameHeading).toHaveText(host.host.name);
     });
 
     await test.step("На карточке есть календарь свободных слотов", async () => {
-      await expect(guestBooking.calendarDayChip()).toBeVisible({
+      await expect(guestPerson.bookingDialog.dayChip()).toBeVisible({
         timeout: 10_000,
       });
     });
@@ -72,16 +78,16 @@ test.describe("Каталог: поиск по навыку", () => {
 
   test("по навыку без совпадений каталог показывает пустую выдачу", async () => {
     await test.step("Гость открывает каталог", async () => {
-      await guestBooking.openCatalog();
+      await guestCatalog.open();
     });
 
     await test.step("Гость ищет несуществующий навык", async () => {
-      await guestBooking.findPersonBySkill(`NoSuchSkill-${Date.now()}`);
+      await guestCatalog.findPersonBySkill(`NoSuchSkill-${Date.now()}`);
     });
 
     await test.step("Каталог показывает пустую выдачу", async () => {
-      await expect(guestBooking.catalogEmptyState).toBeVisible();
-      await expect(guestBooking.catalogCards).toHaveCount(0);
+      await expect(guestCatalog.emptyState).toBeVisible();
+      await expect(guestCatalog.personCards).toHaveCount(0);
     });
   });
 
@@ -97,22 +103,22 @@ test.describe("Каталог: поиск по навыку", () => {
     );
 
     await test.step("Гость находит хоста по навыку", async () => {
-      await guestBooking.openCatalog();
-      await guestBooking.findPersonBySkill(skillTag);
+      await guestCatalog.open();
+      await guestCatalog.findPersonBySkill(skillTag);
     });
 
     await test.step("Гость видит карточку хоста", async () => {
-      await expect(guestBooking.personCard(host.host.name)).toBeVisible();
+      await expect(guestCatalog.personCard(host.host.name)).toBeVisible();
     });
 
     await test.step("Хост открывает каталог и ищет свой навык", async () => {
-      await host.hostBooking.openCatalog();
-      await host.hostBooking.findPersonBySkill(skillTag);
+      await host.hostCatalog.open();
+      await host.hostCatalog.findPersonBySkill(skillTag);
     });
 
     await test.step("Собственная карточка отсутствует в каталоге", async () => {
-      await expect(host.hostBooking.catalogEmptyState).toBeVisible();
-      await expect(host.hostBooking.catalogCards).toHaveCount(0);
+      await expect(host.hostCatalog.emptyState).toBeVisible();
+      await expect(host.hostCatalog.personCards).toHaveCount(0);
     });
   });
 });
@@ -137,13 +143,13 @@ test.describe("Каталог: поиск не выходит за раздел 
       );
 
       viewerContext = await browser.newContext();
-      const viewer = new BookingPage(await viewerContext.newPage());
+      const viewerCatalog = new CatalogPage(await viewerContext.newPage());
 
       await test.step(
         "Гость открывает каталог и ищет по навыку «хочу разобрать»",
         async () => {
-          await viewer.openCatalog();
-          await viewer.findPersonBySkill(skillTag);
+          await viewerCatalog.open();
+          await viewerCatalog.findPersonBySkill(skillTag);
         },
       );
 
@@ -151,7 +157,7 @@ test.describe("Каталог: поиск не выходит за раздел 
         "По требованию R8.3 участника в выдаче быть не должно",
         async () => {
           await expect(
-            viewer.personCard(host.host.name),
+            viewerCatalog.personCard(host.host.name),
           ).toHaveCount(0);
         },
       );

@@ -11,13 +11,14 @@ import {
     type TestUser,
 } from "../helpers/user";
 import { tomorrowDate, yesterdayDate } from "../helpers/dates";
-import { BookingPage } from "../pages/booking-page";
+import { bookHostSlot } from "../helpers/booking";
 import { ProfilePage } from "../pages/profile-page";
+import { SlotsPage } from "../pages/slots-page";
 
 test.describe("Слоты: создание, удаление, валидация", () => {
     const contexts: BrowserContext[] = [];
     let page: Page;
-    let bookingPage: BookingPage;
+    let slotsPage: SlotsPage;
     let owner: TestUser;
 
     test.beforeEach(async ({ browser }) => {
@@ -28,7 +29,7 @@ test.describe("Слоты: создание, удаление, валидаци�
         await registerUserViaApi(context.request, owner);
 
         page = await context.newPage();
-        bookingPage = new BookingPage(page);
+        slotsPage = new SlotsPage(page);
     });
 
     test.afterEach(async () => {
@@ -40,15 +41,15 @@ test.describe("Слоты: создание, удаление, валидаци�
         const time = "10:00";
 
         await test.step("Открываем страницу слотов", async () => {
-            await bookingPage.goToSlots();
+            await slotsPage.open();
         });
 
         await test.step("Добавляем слот на завтра", async () => {
-            await bookingPage.addSlot(tomorrowDate(), time);
+            await slotsPage.addSlot(tomorrowDate(), time);
         });
 
         await test.step("Слот появился в списке", async () => {
-            await expect(bookingPage.slotCard(time)).toBeVisible({
+            await expect(slotsPage.slotCard(time)).toBeVisible({
                 timeout: 10_000,
             });
         });
@@ -58,15 +59,15 @@ test.describe("Слоты: создание, удаление, валидаци�
         const time = "10:00";
 
         await test.step("Открываем страницу слотов", async () => {
-            await bookingPage.goToSlots();
+            await slotsPage.open();
         });
 
         await test.step("Пытаемся добавить слот на вчера", async () => {
-            await bookingPage.addSlot(yesterdayDate(), time);
+            await slotsPage.addSlot(yesterdayDate(), time);
         });
 
         await test.step("Слот не появился", async () => {
-            await expect(bookingPage.slotsCards).toHaveCount(0);
+            await expect(slotsPage.cards).toHaveCount(0);
         });
     });
 
@@ -74,25 +75,25 @@ test.describe("Слоты: создание, удаление, валидаци�
         const time = "11:00";
 
         await test.step("Открываем страницу слотов", async () => {
-            await bookingPage.goToSlots();
+            await slotsPage.open();
         });
 
         await test.step("Добавляем свободный слот на завтра", async () => {
-            await bookingPage.addSlot(tomorrowDate(), time);
+            await slotsPage.addSlot(tomorrowDate(), time);
         });
 
         await test.step("Свободный слот появился в списке", async () => {
-            await expect(bookingPage.slotCard(time)).toBeVisible({
+            await expect(slotsPage.slotCard(time)).toBeVisible({
                 timeout: 10_000,
             });
         });
 
         await test.step("Удаляем свободный слот", async () => {
-            await bookingPage.deleteSlot(time);
+            await slotsPage.deleteSlot(time);
         });
 
         await test.step("Слот исчез из списка", async () => {
-            await expect(bookingPage.slotCard(time)).not.toBeVisible({
+            await expect(slotsPage.slotCard(time)).not.toBeVisible({
                 timeout: 10_000,
             });
         });
@@ -116,12 +117,12 @@ test.describe("Слоты: создание, удаление, валидаци�
         });
 
         await test.step("Владелец создаёт свободный слот на завтра", async () => {
-            await bookingPage.goToSlots();
-            await bookingPage.addSlot(tomorrowDate(), time);
+            await slotsPage.open();
+            await slotsPage.addSlot(tomorrowDate(), time);
         });
 
         await test.step("Свободный слот виден владельцу", async () => {
-            await expect(bookingPage.slotCard(time)).toBeVisible({
+            await expect(slotsPage.slotCard(time)).toBeVisible({
                 timeout: 10_000,
             });
         });
@@ -130,65 +131,21 @@ test.describe("Слоты: создание, удаление, валидаци�
         contexts.push(guestContext);
 
         const guestPage = await guestContext.newPage();
-        const guestBookingPage = new BookingPage(guestPage);
 
         await test.step("Гость регистрируется через API", async () => {
             await registerUserViaApi(guestContext.request, guest);
         });
 
-        await test.step("Гость открывает каталог и ищет владельца по навыку", async () => {
-            await guestBookingPage.openCatalog();
-            await guestBookingPage.findPersonBySkill(skillTag);
-        });
-
-        await test.step("Гость видит карточку владельца", async () => {
-            await expect(guestBookingPage.personCard(owner.name)).toBeVisible({
-                timeout: 10_000,
-            });
-        });
-
-        await test.step("Гость открывает карточку владельца", async () => {
-            await guestBookingPage.openPersonCard(owner.name);
-        });
-
-        await test.step("Гость видит свободный слот владельца", async () => {
-            await expect(guestBookingPage.bookingCalendarDays).toBeVisible({
-                timeout: 10_000,
-            });
-
-            await expect(
-                guestBookingPage.calendarTimeChipAt(time),
-            ).toBeVisible({
-                timeout: 10_000,
-            });
-        });
-
-        await test.step("Гость выбирает свободный слот", async () => {
-            await guestBookingPage.selectSlotAt(time);
-        });
-
-        await test.step("Открывается окно подтверждения бронирования", async () => {
-            await expect(guestBookingPage.bookingConfirmDialog).toBeVisible({
-                timeout: 15_000,
-            });
-        });
-
-        await test.step("Гость подтверждает бронирование", async () => {
-            await guestBookingPage.confirmBooking();
-        });
-
-        await test.step("Бронирование подтверждено", async () => {
-            await expect(guestBookingPage.bookingConfirmSuccess).toBeVisible({
-                timeout: 15_000,
-            });
-        });
+        await test.step("Гость бронирует слот владельца", () =>
+            bookHostSlot(guestPage, skillTag, owner.name, time),
+        );
 
         await test.step("Владелец открывает страницу слотов", async () => {
-            await bookingPage.goToSlots();
+            await slotsPage.open();
         });
 
         await test.step("У забронированного слота нет кнопки «Удалить»", async () => {
-            await expect(bookingPage.deleteButton(time)).toHaveCount(0);
+            await expect(slotsPage.deleteButton(time)).toHaveCount(0);
         });
     });
 });

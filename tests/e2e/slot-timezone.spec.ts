@@ -5,8 +5,9 @@ import {
     registerUserViaApi,
 } from "../helpers/user";
 import { tomorrowDate } from "../helpers/dates";
-import { BookingPage } from "../pages/booking-page";
+import { PersonPage } from "../pages/person-page";
 import { ProfilePage } from "../pages/profile-page";
+import { SlotsPage } from "../pages/slots-page";
 
 test.describe("Часовой пояс слотов", () => {
     test("время слота показывается в поясе владельца, а не зрителя", async ({
@@ -23,7 +24,7 @@ test.describe("Часовой пояс слотов", () => {
             contexts.push(hostContext);
             const hostPage = await hostContext.newPage();
             const hostProfile = new ProfilePage(hostPage);
-            const hostBooking = new BookingPage(hostPage);
+            const hostSlots = new SlotsPage(hostPage);
 
             const registered = await test.step(
                 "Хост: регистрируется через API",
@@ -36,41 +37,38 @@ test.describe("Часовой пояс слотов", () => {
             });
 
             await test.step("Хост создаёт слот на 16:00 по своему поясу", async () => {
-                await hostBooking.goToSlots();
-                await hostBooking.addSlot(tomorrowDate(), slotTime);
+                await hostSlots.open();
+                await hostSlots.addSlot(tomorrowDate(), slotTime);
 
-                await expect(hostBooking.slotCard(slotTime)).toBeVisible({
+                await expect(hostSlots.slotCard(slotTime)).toBeVisible({
                     timeout: 10_000,
                 });
             });
 
             const guestContext = await browser.newContext();
             contexts.push(guestContext);
-            const guestBooking = new BookingPage(await guestContext.newPage());
+            const guestPerson = new PersonPage(await guestContext.newPage());
+            const dialog = guestPerson.bookingDialog;
 
             await test.step(
                 "Гость из Europe/Moscow открывает страницу участника",
                 async () => {
-                    await guestBooking.openPerson(registered.id);
+                    await guestPerson.open(registered.id);
                 },
             );
 
             await test.step(
                 "Время слота — в поясе владельца: 16:00, а не 13:00 по Москве",
                 async () => {
-                    await expect(
-                        guestBooking.calendarTimeChipAt(slotTime),
-                    ).toBeVisible({
+                    await expect(dialog.timeChipAt(slotTime)).toBeVisible({
                         timeout: 10_000,
                     });
 
-                    await expect(
-                        guestBooking.calendarTimeChipAt("13:00"),
-                    ).toHaveCount(0);
+                    await expect(dialog.timeChipAt("13:00")).toHaveCount(0);
 
-                    await expect(
-                        guestBooking.personSlotsTimezone,
-                    ).toContainText("Asia/Yekaterinburg");
+                    await expect(guestPerson.slotsTimezone).toContainText(
+                        "Asia/Yekaterinburg",
+                    );
                 },
             );
         } finally {

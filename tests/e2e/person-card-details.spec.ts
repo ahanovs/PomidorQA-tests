@@ -9,8 +9,10 @@ import {
     registerUserViaApi,
 } from "../helpers/user";
 import { tomorrowDate } from "../helpers/dates";
-import { BookingPage } from "../pages/booking-page";
+import { CatalogPage } from "../pages/catalog-page";
+import { PersonPage } from "../pages/person-page";
 import { ProfilePage } from "../pages/profile-page";
+import { SlotsPage } from "../pages/slots-page";
 
 test.describe("Страница участника: данные профиля", () => {
     const contexts: BrowserContext[] = [];
@@ -18,8 +20,9 @@ test.describe("Страница участника: данные профиля"
     let runId: number;
     let host: ReturnType<typeof makeUser>;
     let hostProfile: ProfilePage;
-    let hostBooking: BookingPage;
-    let guestBooking: BookingPage;
+    let hostSlots: SlotsPage;
+    let guestCatalog: CatalogPage;
+    let guestPerson: PersonPage;
 
     test.beforeEach(async ({ browser }) => {
         runId = Date.now();
@@ -34,8 +37,11 @@ test.describe("Страница участника: данные профиля"
         contexts.push(guestContext);
 
         hostProfile = new ProfilePage(await hostContext.newPage());
-        hostBooking = new BookingPage(await hostContext.newPage());
-        guestBooking = new BookingPage(await guestContext.newPage());
+        hostSlots = new SlotsPage(await hostContext.newPage());
+
+        const guestPage = await guestContext.newPage();
+        guestCatalog = new CatalogPage(guestPage);
+        guestPerson = new PersonPage(guestPage);
 
         await registerUserViaApi(hostContext.request, host);
         await registerUserViaApi(guestContext.request, guest);
@@ -86,12 +92,12 @@ test.describe("Страница участника: данные профиля"
             });
 
             await test.step("Хост добавляет свободный слот", async () => {
-                await hostBooking.goToSlots();
-                await hostBooking.addSlot(tomorrowDate(), "16:00");
+                await hostSlots.open();
+                await hostSlots.addSlot(tomorrowDate(), "16:00");
             });
 
             await test.step("Слот появился в списке", async () => {
-                await expect(hostBooking.slotCard("16:00")).toBeVisible({
+                await expect(hostSlots.slotCard("16:00")).toBeVisible({
                     timeout: 10_000,
                 });
             });
@@ -99,29 +105,27 @@ test.describe("Страница участника: данные профиля"
             await test.step(
                 "Гость открывает каталог и ищет хоста по навыку",
                 async () => {
-                    await guestBooking.openCatalog();
-                    await guestBooking.findPersonBySkill(canHelpSkill);
+                    await guestCatalog.open();
+                    await guestCatalog.findPersonBySkill(canHelpSkill);
                 },
             );
 
             await test.step("Гость видит карточку хоста", async () => {
-                await expect(guestBooking.personCard(host.name)).toBeVisible({
+                await expect(guestCatalog.personCard(host.name)).toBeVisible({
                     timeout: 10_000,
                 });
             });
 
             await test.step("Гость открывает карточку хоста", async () => {
-                await guestBooking.openPersonCard(host.name);
+                await guestCatalog.openPersonCard(host.name);
             });
 
             await test.step(
                 "Страница показывает данные профиля хоста",
                 async () => {
-                    await expect(guestBooking.personName).toHaveText(host.name);
-                    await expect(guestBooking.personBio).toHaveText(bio);
-                    await expect(guestBooking.personTelegram).toHaveText(
-                        telegram,
-                    );
+                    await expect(guestPerson.nameHeading).toHaveText(host.name);
+                    await expect(guestPerson.bio).toHaveText(bio);
+                    await expect(guestPerson.telegram).toHaveText(telegram);
                 },
             );
 
@@ -129,19 +133,19 @@ test.describe("Страница участника: данные профиля"
                 "Страница разделяет навыки двух типов",
                 async () => {
                     await expect(
-                        guestBooking.personCanHelpSkill(canHelpSkill),
+                        guestPerson.canHelpSkill(canHelpSkill),
                     ).toBeVisible();
 
                     await expect(
-                        guestBooking.personWantToLearnSkill(wantToLearnSkill),
+                        guestPerson.wantToLearnSkill(wantToLearnSkill),
                     ).toBeVisible();
 
                     await expect(
-                        guestBooking.personCanHelpSkill(wantToLearnSkill),
+                        guestPerson.canHelpSkill(wantToLearnSkill),
                     ).toHaveCount(0);
 
                     await expect(
-                        guestBooking.personWantToLearnSkill(canHelpSkill),
+                        guestPerson.wantToLearnSkill(canHelpSkill),
                     ).toHaveCount(0);
                 },
             );
@@ -150,17 +154,17 @@ test.describe("Страница участника: данные профиля"
                 "Страница сообщает часовой пояс свободных слотов",
                 async () => {
                     await expect(
-                        guestBooking.personSlotsTimezone,
+                        guestPerson.slotsTimezone,
                     ).toContainText("Europe/Moscow");
                 },
             );
 
             await test.step("Страница показывает свободный слот", async () => {
-                await expect(guestBooking.calendarDayChip()).toBeVisible({
+                await expect(guestPerson.bookingDialog.dayChip()).toBeVisible({
                     timeout: 10_000,
                 });
 
-                await expect(guestBooking.calendarTimeChip()).toHaveText(
+                await expect(guestPerson.bookingDialog.timeChip()).toHaveText(
                     "16:00",
                 );
             });
