@@ -5,7 +5,10 @@ import {
     registerUserViaApi,
 } from "../helpers/user";
 import { createHostWithSkillAndSlot } from "../helpers/arrange";
-import { BookingPage } from "../pages/booking-page";
+import { bookHostSlot, bookSlot } from "../helpers/booking";
+import { BookingsPage } from "../pages/bookings-page";
+import { CatalogPage } from "../pages/catalog-page";
+import { PersonPage } from "../pages/person-page";
 
 function moscowSlotInNinetyMinutes(): {
     date: string;
@@ -51,15 +54,18 @@ test.describe("Гость и ограничения бронирования Pom
                 );
 
                 guestContext = await browser.newContext();
-                const booking = new BookingPage(await guestContext.newPage());
+                const guestPage = await guestContext.newPage();
+                const catalog = new CatalogPage(guestPage);
+                const person = new PersonPage(guestPage);
+                const dialog = person.bookingDialog;
 
                 await test.step("Гость открывает каталог и ищет по навыку", async () => {
-                    await booking.openCatalog();
-                    await booking.findPersonBySkill(skillTag);
+                    await catalog.open();
+                    await catalog.findPersonBySkill(skillTag);
                 });
 
                 await test.step("Гость видит карточку хоста в выдаче", async () => {
-                    await expect(booking.personCard(host.host.name)).toBeVisible({
+                    await expect(catalog.personCard(host.host.name)).toBeVisible({
                         timeout: 10_000,
                     });
                 });
@@ -67,45 +73,41 @@ test.describe("Гость и ограничения бронирования Pom
                 await test.step(
                     "Гость открывает страницу участника",
                     async () => {
-                        await booking.openPersonCard(host.host.name);
+                        await catalog.openPersonCard(host.host.name);
                     },
                 );
 
                 await test.step(
                     "Гость видит данные участника и свободный слот",
                     async () => {
-                        await expect(booking.personName).toHaveText(host.host.name);
-                        await expect(booking.personSlotsTimezone).toBeVisible();
-                        await expect(
-                            booking.calendarTimeChipAt(slotTime),
-                        ).toBeVisible({
+                        await expect(person.nameHeading).toHaveText(host.host.name);
+                        await expect(person.slotsTimezone).toBeVisible();
+                        await expect(dialog.timeChipAt(slotTime)).toBeVisible({
                             timeout: 10_000,
                         });
                     },
                 );
 
                 await test.step("Гость выбирает слот", async () => {
-                    await booking.selectSlotAt(slotTime);
+                    await dialog.selectSlotAt(slotTime);
                 });
 
                 await test.step("Открывается окно подтверждения бронирования", async () => {
-                    await expect(booking.bookingConfirmDialog).toBeVisible({
+                    await expect(dialog.confirmDialog).toBeVisible({
                         timeout: 15_000,
                     });
                 });
 
                 await test.step("Гость подтверждает бронирование", async () => {
-                    await booking.confirmBooking();
+                    await dialog.confirm();
                 });
 
                 await test.step("Вместо брони гость видит предложение войти", async () => {
-                    await expect(booking.bookingConfirmError).toBeVisible({
+                    await expect(dialog.error).toBeVisible({
                         timeout: 10_000,
                     });
 
-                    await expect(booking.bookingConfirmError).toContainText(
-                        "Нужно войти",
-                    );
+                    await expect(dialog.error).toContainText("Нужно войти");
                 });
             } finally {
                 await cleanupUsersViaApi(contexts);
@@ -124,7 +126,6 @@ test.describe("Гость и ограничения бронирования Pom
             const skillTag = `Api-${runId}`;
             const slotTime = "14:00";
             const guest = makeUser("guest-hidden", runId);
-            let guestBooking: BookingPage;
             let viewerContext: BrowserContext | undefined;
 
             try {
@@ -138,7 +139,8 @@ test.describe("Гость и ограничения бронирования Pom
 
                 const guestContext = await browser.newContext();
                 contexts.push(guestContext);
-                guestBooking = new BookingPage(await guestContext.newPage());
+                const guestPage = await guestContext.newPage();
+                const catalog = new CatalogPage(guestPage);
 
                 await test.step("Гость: регистрируется через API", async () => {
                     await registerUserViaApi(guestContext.request, guest);
@@ -147,67 +149,36 @@ test.describe("Гость и ограничения бронирования Pom
                 await test.step(
                     "Гость открывает каталог и ищет хоста по навыку",
                     async () => {
-                        await guestBooking.openCatalog();
-                        await guestBooking.findPersonBySkill(skillTag);
+                        await catalog.open();
+                        await catalog.findPersonBySkill(skillTag);
                     },
                 );
 
                 await test.step(
                     "Гость видит хоста в каталоге до бронирования",
                     async () => {
-                        await expect(
-                            guestBooking.personCard(host.host.name),
-                        ).toBeVisible({
+                        await expect(catalog.personCard(host.host.name)).toBeVisible({
                             timeout: 10_000,
                         });
                     },
                 );
 
                 await test.step("Гость открывает страницу хоста", async () => {
-                    await guestBooking.openPersonCard(host.host.name);
+                    await catalog.openPersonCard(host.host.name);
                 });
 
-                await test.step("Гость видит свободный слот хоста", async () => {
-                    await expect(
-                        guestBooking.calendarTimeChipAt(slotTime),
-                    ).toBeVisible({
-                        timeout: 10_000,
-                    });
-                });
-
-                await test.step("Гость выбирает слот хоста", async () => {
-                    await guestBooking.selectSlotAt(slotTime);
-                });
-
-                await test.step(
-                    "Открывается окно подтверждения бронирования",
-                    async () => {
-                        await expect(
-                            guestBooking.bookingConfirmDialog,
-                        ).toBeVisible({
-                            timeout: 15_000,
-                        });
-                    },
+                await test.step("Гость бронирует единственный слот хоста", () =>
+                    bookSlot(new PersonPage(guestPage), slotTime),
                 );
 
-                await test.step("Гость подтверждает бронирование", async () => {
-                    await guestBooking.confirmBooking();
-                });
-
-                await test.step("Бронирование подтверждено", async () => {
-                    await expect(guestBooking.bookingConfirmSuccess).toBeVisible({
-                        timeout: 15_000,
-                    });
-                });
-
                 viewerContext = await browser.newContext();
-                const viewerBooking = new BookingPage(await viewerContext.newPage());
+                const viewerCatalog = new CatalogPage(await viewerContext.newPage());
 
                 await test.step(
                     "Зритель открывает каталог и ищет хоста по навыку",
                     async () => {
-                        await viewerBooking.openCatalog();
-                        await viewerBooking.findPersonBySkill(skillTag);
+                        await viewerCatalog.open();
+                        await viewerCatalog.findPersonBySkill(skillTag);
                     },
                 );
 
@@ -215,7 +186,7 @@ test.describe("Гость и ограничения бронирования Pom
                     "После брони единственного слота хоста в каталоге нет",
                     async () => {
                         await expect(
-                            viewerBooking.personCard(host.host.name),
+                            viewerCatalog.personCard(host.host.name),
                         ).toHaveCount(0);
                     },
                 );
@@ -236,7 +207,6 @@ test.describe("Гость и ограничения бронирования Pom
             const skillTag = `Testing-${runId}`;
             const guest = makeUser("guest-cancel", runId);
             const slot = moscowSlotInNinetyMinutes();
-            let guestBooking: BookingPage;
 
             try {
                 const host = await test.step("Хост: готовим профиль с навыком и слотом менее чем через 2 часа", () =>
@@ -250,66 +220,26 @@ test.describe("Гость и ограничения бронирования Pom
 
                 const guestContext = await browser.newContext();
                 contexts.push(guestContext);
-                guestBooking = new BookingPage(await guestContext.newPage());
+                const guestPage = await guestContext.newPage();
+                const guestBookings = new BookingsPage(guestPage);
 
                 await test.step("Гость: регистрируется через API", async () => {
                     await registerUserViaApi(guestContext.request, guest);
                 });
 
-                await test.step(
-                    "Гость открывает каталог и ищет хоста по навыку",
-                    async () => {
-                        await guestBooking.openCatalog();
-                        await guestBooking.findPersonBySkill(skillTag);
-                    },
+                await test.step("Гость бронирует слот хоста", () =>
+                    bookHostSlot(guestPage, skillTag, host.host.name, slot.time),
                 );
-
-                await test.step("Гость открывает страницу хоста", async () => {
-                    await guestBooking.openPersonCard(host.host.name);
-                });
-
-                await test.step("Гость видит слот хоста", async () => {
-                    await expect(
-                        guestBooking.calendarTimeChipAt(slot.time),
-                    ).toBeVisible({
-                        timeout: 10_000,
-                    });
-                });
-
-                await test.step("Гость выбирает слот хоста", async () => {
-                    await guestBooking.selectSlotAt(slot.time);
-                });
-
-                await test.step(
-                    "Открывается окно подтверждения бронирования",
-                    async () => {
-                        await expect(
-                            guestBooking.bookingConfirmDialog,
-                        ).toBeVisible({
-                            timeout: 15_000,
-                        });
-                    },
-                );
-
-                await test.step("Гость подтверждает бронирование", async () => {
-                    await guestBooking.confirmBooking();
-                });
-
-                await test.step("Бронирование подтверждено", async () => {
-                    await expect(guestBooking.bookingConfirmSuccess).toBeVisible({
-                        timeout: 15_000,
-                    });
-                });
 
                 await test.step("Гость открывает «Мои встречи»", async () => {
-                    await guestBooking.openBookings();
+                    await guestBookings.open();
                 });
 
                 await test.step(
                     "Забронированная встреча видна гостю",
                     async () => {
                         await expect(
-                            guestBooking.bookingCard(host.host.name),
+                            guestBookings.card(host.host.name),
                         ).toBeVisible({
                             timeout: 10_000,
                         });
@@ -319,7 +249,7 @@ test.describe("Гость и ограничения бронирования Pom
                 await test.step(
                     "Гость пытается отменить встречу",
                     async () => {
-                        await guestBooking.cancelBookingWith(host.host.name);
+                        await guestBookings.cancelMeetingWith(host.host.name);
                     },
                 );
 
@@ -327,7 +257,7 @@ test.describe("Гость и ограничения бронирования Pom
                     "Отмена менее чем за 2 часа запрещена — предупреждение видно",
                     async () => {
                         await expect(
-                            guestBooking.cancellationTooLateWarning(),
+                            guestBookings.tooLateCancelWarning(),
                         ).toBeVisible({
                             timeout: 10_000,
                         });
@@ -335,14 +265,14 @@ test.describe("Гость и ограничения бронирования Pom
                 );
 
                 await test.step("Гость снова открывает «Мои встречи»", async () => {
-                    await guestBooking.openBookings();
+                    await guestBookings.open();
                 });
 
                 await test.step(
                     "Бронь остаётся в «Моих встречах»",
                     async () => {
                         await expect(
-                            guestBooking.bookingCard(host.host.name),
+                            guestBookings.card(host.host.name),
                         ).toBeVisible({
                             timeout: 10_000,
                         });

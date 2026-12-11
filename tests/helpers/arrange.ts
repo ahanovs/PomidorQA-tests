@@ -5,15 +5,19 @@ import {
 } from "@playwright/test";
 import { makeUser, registerUserViaApi } from "./user";
 import { tomorrowDate } from "./dates";
-import { BookingPage } from "../pages/booking-page";
+import { BookingsPage } from "../pages/bookings-page";
+import { CatalogPage } from "../pages/catalog-page";
 import { ProfilePage } from "../pages/profile-page";
+import { SlotsPage } from "../pages/slots-page";
 
 export type HostWithSkillAndSlot = {
   host: ReturnType<typeof makeUser>;
   hostId: string;
   hostPage: Page;
   hostProfile: ProfilePage;
-  hostBooking: BookingPage;
+  hostSlots: SlotsPage;
+  hostCatalog: CatalogPage;
+  hostBookings: BookingsPage;
 };
 
 export async function createHostWithSkillAndSlot(
@@ -34,7 +38,7 @@ export async function createHostWithSkillAndSlot(
 
   const hostPage = await context.newPage();
   const hostProfile = new ProfilePage(hostPage);
-  const hostBooking = new BookingPage(hostPage);
+  const hostSlots = new SlotsPage(hostPage);
 
   const hostRegistered = await registerUserViaApi(context.request, host);
   await hostProfile.open();
@@ -57,10 +61,10 @@ export async function createHostWithSkillAndSlot(
     await addSkill();
   }
 
-  await hostBooking.goToSlots();
+  await hostSlots.open();
   const addSlot = async () => {
-    await hostBooking.addSlot(params.slotDate ?? tomorrowDate(), params.slotTime);
-    await hostBooking.slotCard(params.slotTime).waitFor({
+    await hostSlots.addSlot(params.slotDate ?? tomorrowDate(), params.slotTime);
+    await hostSlots.slotCard(params.slotTime).waitFor({
       state: "visible",
       timeout: 10_000,
     });
@@ -69,9 +73,17 @@ export async function createHostWithSkillAndSlot(
     await addSlot();
   } catch {
     console.warn(`arrange: слот ${params.slotTime} не появился, повторяю`);
-    await hostBooking.goToSlots();
+    await hostSlots.open();
     await addSlot();
   }
 
-  return { host, hostId: hostRegistered.id, hostPage, hostProfile, hostBooking };
+  return {
+    host,
+    hostId: hostRegistered.id,
+    hostPage,
+    hostProfile,
+    hostSlots,
+    hostCatalog: new CatalogPage(hostPage),
+    hostBookings: new BookingsPage(hostPage),
+  };
 }

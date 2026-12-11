@@ -9,12 +9,12 @@ import {
     registerUserViaApi,
 } from "../helpers/user";
 import { createHostWithSkillAndSlot } from "../helpers/arrange";
-import { BookingPage } from "../pages/booking-page";
+import { CatalogPage } from "../pages/catalog-page";
 
 test.describe("Навыки: удаление", () => {
     const contexts: BrowserContext[] = [];
 
-    let guestBooking: BookingPage;
+    let guestCatalog: CatalogPage;
 
     test.beforeEach(async ({ browser }) => {
         const guest = makeUser("skill-delete-guest", Date.now());
@@ -22,7 +22,7 @@ test.describe("Навыки: удаление", () => {
         const guestContext = await browser.newContext();
         contexts.push(guestContext);
 
-        guestBooking = new BookingPage(await guestContext.newPage());
+        guestCatalog = new CatalogPage(await guestContext.newPage());
 
         await registerUserViaApi(guestContext.request, guest);
     });
@@ -46,12 +46,12 @@ test.describe("Навыки: удаление", () => {
             );
 
             await test.step("Гость находит хоста по добавленному навыку", async () => {
-                await guestBooking.openCatalog();
-                await guestBooking.findPersonBySkill(skillTag);
+                await guestCatalog.open();
+                await guestCatalog.findPersonBySkill(skillTag);
             });
 
             await test.step("Гость видит карточку хоста", async () => {
-                await expect(guestBooking.personCard(host.host.name)).toBeVisible({
+                await expect(guestCatalog.personCard(host.host.name)).toBeVisible({
                     timeout: 10_000,
                 });
             });
@@ -66,17 +66,17 @@ test.describe("Навыки: удаление", () => {
             });
 
             await test.step("Гость снова ищет хоста по навыку", async () => {
-                await guestBooking.openCatalog();
-                await guestBooking.findPersonBySkill(skillTag);
+                await guestCatalog.open();
+                await guestCatalog.findPersonBySkill(skillTag);
             });
 
             await test.step(
                 "После удаления навыка гость больше не находит хоста",
                 async () => {
-                    await expect(guestBooking.catalogEmptyState).toBeVisible({
+                    await expect(guestCatalog.emptyState).toBeVisible({
                         timeout: 10_000,
                     });
-                    await expect(guestBooking.catalogCards).toHaveCount(0);
+                    await expect(guestCatalog.personCards).toHaveCount(0);
                 },
             );
         },

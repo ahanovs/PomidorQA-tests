@@ -10,7 +10,7 @@ import {
   type TestUser,
 } from "../helpers/user";
 import { LoginPage } from "../pages/login-page";
-import { BookingPage } from "../pages/booking-page";
+import { CatalogPage } from "../pages/catalog-page";
 import { ProfilePage } from "../pages/profile-page";
 
 // Базлайны снимаются и сравниваются в CI на Linux-раннере: рендер
@@ -45,14 +45,14 @@ test.describe("Визуальная регрессия", () => {
   });
 
   test("пустая выдача каталога соответствует базлайну", async ({ page }) => {
-    const bookingPage = new BookingPage(page);
+    const catalog = new CatalogPage(page);
     const skillTag = `NoSuchSkill-${Date.now()}`;
 
     await test.step("Гость ищет несуществующий навык", async () => {
-      await bookingPage.openCatalog();
-      await bookingPage.findPersonBySkill(skillTag);
+      await catalog.open();
+      await catalog.findPersonBySkill(skillTag);
 
-      await expect(bookingPage.catalogEmptyState).toBeVisible();
+      await expect(catalog.emptyState).toBeVisible();
     });
 
     await test.step("Пустая выдача не отличается от базлайна", async () => {
