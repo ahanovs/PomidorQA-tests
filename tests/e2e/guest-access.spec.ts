@@ -10,7 +10,9 @@ test.describe("Гостевой доступ", () => {
         for (const path of privatePages) {
             await test.step(`Гость открывает ${path} без входа`, async () => {
                 await page.goto(path);
+            });
 
+            await test.step(`Вместо ${path} гость попадает на форму входа`, async () => {
                 await expect(page).toHaveURL(ROUTES.login, {
                     timeout: 10_000,
                 });

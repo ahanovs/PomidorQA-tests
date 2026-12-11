@@ -39,7 +39,9 @@ test.describe("Часовой пояс слотов", () => {
             await test.step("Хост создаёт слот на 16:00 по своему поясу", async () => {
                 await hostSlots.open();
                 await hostSlots.addSlot(tomorrowDate(), slotTime);
+            });
 
+            await test.step("Слот появился в списке", async () => {
                 await expect(hostSlots.slotCard(slotTime)).toBeVisible({
                     timeout: 10_000,
                 });
