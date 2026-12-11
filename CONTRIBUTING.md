@@ -34,8 +34,10 @@ GitHub подставит шаблон из `.github/pull_request_template.md`. 
 и почему; если меняется покрытие, укажи ID требований из
 [docs/coverage-matrix.md](docs/coverage-matrix.md) и обнови статусы в матрице тем же PR.
 
-CI запускает пять джоб: Quality (ESLint + TypeScript) → Unit / API → E2E (Chromium) →
-Summary & Notify. Итог — на вкладке Summary запуска: статусы джоб, метрики прогона
+CI запускает восемь джоб: Quality (ESLint + TypeScript) → Unit / API → E2E (Chromium);
+после Quality параллельно идут E2E Firefox (smoke) и Visual regression, независимо от
+них — Docker Compose (smoke); Summary & Notify собирает статусы всех джоб.
+Итог — на вкладке Summary запуска: статусы джоб, метрики прогона
 (тесты по уровням, flaky rate, время), артефакты с HTML/JSON/JUnit-отчётами и трейсами падений.
 
 Само-ревью перед отправкой — по чеклисту [REVIEW.md](REVIEW.md).
