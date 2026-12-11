@@ -20,7 +20,7 @@ test.describe("Профиль: действия с полями и навыка�
         const context = await browser.newContext();
         contexts.push(context);
 
-        const user = makeUser("hw16", Date.now());
+        const user = makeUser("profile-flow", Date.now());
         await registerUserViaApi(context.request, user);
 
         page = await context.newPage();
@@ -34,7 +34,7 @@ test.describe("Профиль: действия с полями и навыка�
     });
 
     test("имя сохраняется после перезагрузки", async () => {
-        const newName = `Тимур Тестович ${Date.now()}`;
+        const newName = `Тест Тестович ${Date.now()}`;
 
         await test.step("Заполняем поле имени и сохраняем", async () => {
             await profilePage.changeNameAndSave(newName);
@@ -66,7 +66,7 @@ test.describe("Профиль: действия с полями и навыка�
     });
 
     test("telegram заполняется и сохраняется", async () => {
-        const telegram = `@qa_timur_cat_${Date.now()}`;
+        const telegram = `@qa_auto_cat_${Date.now()}`;
 
         await test.step("Заполняем Telegram и сохраняем", async () => {
             await profilePage.addTelegramAndSave(telegram);
@@ -170,8 +170,8 @@ test.describe("Профиль: действия с полями и навыка�
 
     test("форма профиля: имя, telegram и био сохраняются за один раз", async () => {
         const runId = Date.now();
-        const name = `Тимур Тестовый ${runId}`;
-        const telegram = `@qa_timur_${runId}`;
+        const name = `Тест Тестовый ${runId}`;
+        const telegram = `@qa_auto_${runId}`;
         const bio = `QA-инженер, прогон ${runId}. Проверяю форму профиля целиком.`;
 
         await test.step("Заполняем имя, Telegram и «О себе», сохраняем разом", async () => {

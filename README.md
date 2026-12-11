@@ -8,9 +8,10 @@
 [docs/coverage-matrix.md](docs/coverage-matrix.md).
 
 Написан на TypeScript и Playwright. В репозитории собраны unit-, API- и E2E-тесты.
-GitHub Actions гоняет pipeline из пяти джоб (Quality → Unit / API → E2E) при каждом
-push и pull request, ведёт Summary-страницу с метриками прогона и отправляет
-Telegram-уведомления; отдельный Stability Check охотится на флейки.
+GitHub Actions при каждом push и pull request гоняет pipeline из восьми джоб
+(Quality → Unit / API → E2E, плюс smoke в Firefox, визуальная регрессия и Docker),
+ведёт Summary-страницу с метриками прогона и отправляет Telegram-уведомление
+по статусам всех джоб; отдельный Stability Check охотится на флейки.
 
 **Содержание:** [Технологии](#технологии) · [Установка](#установка) ·
 [Запуск проверок](#запуск-проверок) · [Запуск в Docker](#запуск-в-docker) ·
@@ -188,7 +189,7 @@ docker compose run --rm tests npm run test:e2e
 
 | Метрика | Значение |
 |---|---|
-| Тесты | 59: 10 unit / 8 api / 41 e2e |
+| Тесты | 62: 10 unit / 8 api / 44 e2e (3 из них — визуальная регрессия, вне матрицы требований) |
 | Время полного гейта | ~4 мин локально (e2e — самая дорогая часть, 3,6 мин) |
 | Flaky rate | 1 найденный флак на 123 прогона жёсткой охоты 07.12.2026 — разобран по трейсу и починен (история ниже) |
 | API-подготовка данных | 16 из 17 e2e-спеков (единственное исключение — гостевой сценарий) |
@@ -256,21 +257,15 @@ docs/              матрица покрытия и документация A
 после зелёных быстрых проверок.
 
 ```text
-push / pull_request
-        │
-        ▼
-Quality (ESLint + TypeScript)      ← статика, без браузера
-        │
-        ├──────────────┬──────────────┐
-        ▼              ▼              │
-   Unit tests      API tests         │    ← параллельно, без браузера
-        │              │            │
-        └──────────────┴────────────┤
-                                    ▼
-                            E2E (Chromium)      ← живой стенд aiqa.su
-                                    │
-                                    ▼
-                          Summary & Notify      ← GitHub Actions Summary + Allure + Telegram
+Quality (ESLint + TypeScript)        ← статика, без браузера
+├─ Unit tests                        ← чистая логика, без сети
+├─ API tests                         ← мок-сервер стартует внутри спека
+├─ E2E Firefox (smoke)               ← живой стенд aiqa.su, три быстрых спека
+├─ Visual regression (Chromium)      ← живой стенд aiqa.su, три экрана против базлайнов
+└─ E2E (Chromium)                    ← живой стенд aiqa.su; стартует после зелёных Unit и API
+
+Docker Compose (smoke)               ← независимо от Quality: unit + API внутри контейнера
+Summary & Notify                     ← после всех: статусы семи джоб, метрики, Allure, Telegram
 ```
 
 | Джоба | Что делает | Комментарий |
@@ -278,8 +273,11 @@ Quality (ESLint + TypeScript)      ← статика, без браузера
 | **Quality (ESLint + TypeScript)** | `npm run lint`, `npm run typecheck` | статический анализ, без браузера |
 | **Unit tests** | `npm run test:unit` | чистая логика, без сети |
 | **API tests** | `npm run test:api` | мок-сервер стартует внутри спека |
+| **E2E Firefox (smoke)** | `npx playwright test --project=e2e-firefox` по трём быстрым спекам | кросс-браузерный smoke после Quality; полный набор — локально |
+| **Visual regression (Chromium)** | `tests/e2e/visual-regression.spec.ts` | три экрана против базлайнов Linux; после Quality |
 | **E2E (Chromium)** | `npm run test:e2e` | общий стенд; гейт `needs` не пустит её после падения быстрых джоб |
-| **Summary & Notify** | метрики из JSON-отчётов + сборка сводного Allure-отчёта + Telegram Bot API | итоговая страница запуска, артефакт с Allure-отчётом и уведомление в чат |
+| **Docker Compose (smoke)** | `docker compose up --build --abort-on-container-exit --exit-code-from tests` | образ собирается, unit + API зелёные внутри контейнера |
+| **Summary & Notify** | метрики из JSON-отчётов + сборка сводного Allure-отчёта + Telegram Bot API | итоговая страница запуска со статусами всех джоб, артефакт с Allure-отчётом и уведомление в чат |
 
 Что ещё даёт pipeline:
 
@@ -338,9 +336,10 @@ Quality (ESLint + TypeScript)      ← статика, без браузера
 | `tests/e2e/booking-flow.spec.ts` | переписан: 160 добавленных / 112 удалённых строк |
 | `tests/e2e/login-error.spec.ts` | переписан: 47+/42− |
 
-Написано с нуля в ходе марафона: 13 e2e-спеков, хелперы (`user`, `arrange`, `dates`),
-Page Object'ы (`LoginPage`, `ProfilePage`, `BookingPage`, `RegisterPage`), матрица
-покрытия, CI на пять джоб, Stability Check, скрипт метрик.
+15 e2e-спеков добавлены сверх двух эталонных. Написано с нуля в ходе марафона: хелперы
+(`user`, `arrange`, `dates`), Page Object'ы (`LoginPage`, `ProfilePage`, `BookingPage`,
+`RegisterPage`), матрица покрытия, CI (Quality → Unit / API → E2E, Firefox,
+визуальная регрессия, Docker, Summary), Stability Check, скрипт метрик.
 
 ## Конвейер работы с ИИ
 
