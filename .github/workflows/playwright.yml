@@ -350,9 +350,12 @@ jobs:
 
   # 5. Summary & Notify — итоговая страница запуска и Telegram-уведомление.
   # Собирает статусы всех проверок, даже когда что-то упало или не стартовало.
+  # В needs перечислена каждая джоба: статус любой из них попадает в Summary
+  # и в Telegram — падение Firefox, визуальной регрессии или Docker не
+  # останется незамеченным.
   summary:
     name: Summary & Notify
-    needs: [quality, unit, api, e2e]
+    needs: [quality, unit, api, firefox, visual, e2e, docker]
     # `always()` — джоба получает слово и после падения, и после отмены соседей.
     if: ${{ always() }}
     # Сюда добавились npm ci и сборка Allure-отчёта — 5 минут впритык.
@@ -538,6 +541,9 @@ jobs:
             echo "| Unit tests | $(status_emoji '${{ needs.unit.result }}') \`${{ needs.unit.result }}\` |"
             echo "| API tests | $(status_emoji '${{ needs.api.result }}') \`${{ needs.api.result }}\` |"
             echo "| E2E (Chromium) | $(status_emoji '${{ needs.e2e.result }}') \`${{ needs.e2e.result }}\` |"
+            echo "| E2E Firefox (smoke) | $(status_emoji '${{ needs.firefox.result }}') \`${{ needs.firefox.result }}\` |"
+            echo "| Visual regression (Chromium) | $(status_emoji '${{ needs.visual.result }}') \`${{ needs.visual.result }}\` |"
+            echo "| Docker Compose (smoke) | $(status_emoji '${{ needs.docker.result }}') \`${{ needs.docker.result }}\` |"
             echo ""
             echo "| | |"
             echo "| --- | --- |"
@@ -583,7 +589,7 @@ jobs:
             duration_line="⏱ Прогон: $(( elapsed / 60 )) мин $(( elapsed % 60 )) с"
           fi
 
-          text="🍅 PomidorQA CI — $( [ '${{ needs.quality.result }}' = 'success' ] && [ '${{ needs.unit.result }}' = 'success' ] && [ '${{ needs.api.result }}' = 'success' ] && [ '${{ needs.e2e.result }}' = 'success' ] && echo 'всё зелёное ✅' || echo 'есть проблемы ❌' )
+          text="🍅 PomidorQA CI — $( [ '${{ needs.quality.result }}' = 'success' ] && [ '${{ needs.unit.result }}' = 'success' ] && [ '${{ needs.api.result }}' = 'success' ] && [ '${{ needs.e2e.result }}' = 'success' ] && [ '${{ needs.firefox.result }}' = 'success' ] && [ '${{ needs.visual.result }}' = 'success' ] && [ '${{ needs.docker.result }}' = 'success' ] && echo 'всё зелёное ✅' || echo 'есть проблемы ❌' )
           🌿 Ветка: ${{ github.ref_name }}
           📦 Коммит: ${GITHUB_SHA::7}
           👤 Автор: ${{ github.actor }}
@@ -592,7 +598,10 @@ jobs:
           $(status_emoji '${{ needs.quality.result }}') Quality (ESLint + TypeScript)
           $(status_emoji '${{ needs.unit.result }}') Unit tests
           $(status_emoji '${{ needs.api.result }}') API tests
-          $(status_emoji '${{ needs.e2e.result }}') E2E (Chromium)"
+          $(status_emoji '${{ needs.e2e.result }}') E2E (Chromium)
+          $(status_emoji '${{ needs.firefox.result }}') E2E Firefox (smoke)
+          $(status_emoji '${{ needs.visual.result }}') Visual regression (Chromium)
+          $(status_emoji '${{ needs.docker.result }}') Docker Compose (smoke)"
 
           # jq собирает корректный JSON: значения подставляются как экранированные строки.
           payload="$(jq -n \
