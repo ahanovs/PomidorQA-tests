@@ -32,7 +32,9 @@ test.describe("Визуальная регрессия", () => {
 
     await test.step("Гость открывает страницу входа", async () => {
       await loginPage.open();
+    });
 
+    await test.step("Форма входа отрисована", async () => {
       await expect(loginPage.submitButton).toBeVisible();
     });
 
@@ -48,10 +50,12 @@ test.describe("Визуальная регрессия", () => {
     const catalog = new CatalogPage(page);
     const skillTag = `NoSuchSkill-${Date.now()}`;
 
-    await test.step("Гость ищет несуществующий навык", async () => {
+    await test.step("Гость открывает каталог и ищет несуществующий навык", async () => {
       await catalog.open();
       await catalog.findPersonBySkill(skillTag);
+    });
 
+    await test.step("Каталог показывает пустую выдачу", async () => {
       await expect(catalog.emptyState).toBeVisible();
     });
 
@@ -85,7 +89,9 @@ test.describe("Визуальная регрессия", () => {
 
     await test.step("Открываем профиль", async () => {
       await profilePage.open();
+    });
 
+    await test.step("В поле имени — имя из регистрации", async () => {
       await expect(profilePage.profileNameInput).toHaveValue(user.name);
     });
 

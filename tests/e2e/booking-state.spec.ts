@@ -112,46 +112,43 @@ test.describe("Состояние после бронирования", () => {
                 );
                 const dialog = guestPerson.bookingDialog;
 
-                await test.step(
-                    "Гость выбирает слот — открывается окно подтверждения",
-                    async () => {
-                        await dialog.selectSlotAt(slotTime);
+                await test.step("Гость выбирает слот", async () => {
+                    await dialog.selectSlotAt(slotTime);
+                });
 
-                        await expect(dialog.confirmDialog).toBeVisible({
-                            timeout: 15_000,
-                        });
-                    },
-                );
+                await test.step("Открывается окно подтверждения", async () => {
+                    await expect(dialog.confirmDialog).toBeVisible({
+                        timeout: 15_000,
+                    });
+                });
 
-                await test.step(
-                    "Гость закрывает окно кнопкой «Отмена»",
-                    async () => {
-                        await dialog.cancel();
+                await test.step("Гость закрывает окно кнопкой «Отмена»", async () => {
+                    await dialog.cancel();
+                });
 
-                        await expect(dialog.confirmDialog).toBeHidden({
-                            timeout: 10_000,
-                        });
-                    },
-                );
+                await test.step("Окно закрылось", async () => {
+                    await expect(dialog.confirmDialog).toBeHidden({
+                        timeout: 10_000,
+                    });
+                });
 
                 const guestBookings = new BookingsPage(guestPage);
 
-                await test.step(
-                    "Бронирования нет в «Моих встречах»",
-                    async () => {
-                        await guestBookings.open();
+                await test.step("Гость открывает «Мои встречи»", async () => {
+                    await guestBookings.open();
+                });
 
-                        await expect(
-                            guestBookings.upcomingCards,
-                        ).toHaveCount(0);
+                await test.step("Бронирования нет в «Моих встречах»", async () => {
+                    await expect(guestBookings.upcomingCards).toHaveCount(0);
 
-                        await expect(guestBookings.pastCards).toHaveCount(0);
-                    },
-                );
+                    await expect(guestBookings.pastCards).toHaveCount(0);
+                });
+
+                await test.step("Гость снова открывает страницу участника", async () => {
+                    await guestPerson.open(host.hostId);
+                });
 
                 await test.step("Слот хоста остаётся свободным", async () => {
-                    await guestPerson.open(host.hostId);
-
                     await expect(dialog.timeChipAt(slotTime)).toBeVisible({
                         timeout: 10_000,
                     });

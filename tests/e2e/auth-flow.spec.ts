@@ -100,31 +100,40 @@ test.describe("Регистрация и вход", () => {
             await test.step("Вход через форму", async () => {
                 await loginPage.open();
                 await loginPage.login(user.email, user.password);
+            });
 
+            await test.step("После входа пользователь попадает в каталог", async () => {
                 await expect(page).toHaveURL(ROUTES.catalog, {
                     timeout: 10_000,
                 });
             });
 
-            await test.step("После перезагрузки профиля сессия жива", async () => {
+            await test.step("Пользователь заново открывает профиль", async () => {
                 await profilePage.open();
+            });
+
+            await test.step("После перезагрузки профиля сессия жива", async () => {
                 await expect(profilePage.profileNameInput).toHaveValue(
                     user.name,
                     { timeout: 10_000 },
                 );
             });
 
-            await test.step("Выход возвращает в каталог гостя", async () => {
+            await test.step("Пользователь выходит из аккаунта", async () => {
                 await loginPage.logout();
+            });
 
+            await test.step("Выход возвращает в каталог гостя", async () => {
                 await expect(page).toHaveURL(ROUTES.catalog, {
                     timeout: 10_000,
                 });
             });
 
-            await test.step("После выхода профиль недоступен — редирект на вход", async () => {
+            await test.step("После выхода пользователь открывает профиль", async () => {
                 await profilePage.open();
+            });
 
+            await test.step("Профиль гостю недоступен — редирект на вход", async () => {
                 await expect(page).toHaveURL(ROUTES.login, {
                     timeout: 10_000,
                 });

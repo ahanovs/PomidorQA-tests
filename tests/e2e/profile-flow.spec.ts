@@ -196,9 +196,11 @@ test.describe("Профиль: действия с полями и навыка�
             await profilePage.attemptSaveWithEmptyName();
         });
 
-        await test.step("После перезагрузки на сервере по-прежнему прежнее имя", async () => {
+        await test.step("Пользователь перезагружает страницу профиля", async () => {
             await page.reload();
+        });
 
+        await test.step("После перезагрузки на сервере по-прежнему прежнее имя", async () => {
             await expect(profilePage.profileNameInput).toHaveValue(currentName);
         });
     });
@@ -210,9 +212,11 @@ test.describe("Профиль: действия с полями и навыка�
             await profilePage.changeNameAndSave(nameOnly);
         });
 
-        await test.step("После перезагрузки имя сохранено, необязательные поля пустые", async () => {
+        await test.step("Пользователь перезагружает страницу профиля", async () => {
             await page.reload();
+        });
 
+        await test.step("После перезагрузки имя сохранено, необязательные поля пустые", async () => {
             await expect(profilePage.profileNameInput).toHaveValue(nameOnly);
             await expect(profilePage.profileTelegramInput).toHaveValue("");
             await expect(profilePage.profileBioInput).toHaveValue("");
@@ -224,7 +228,9 @@ test.describe("Профиль: действия с полями и навыка�
 
         await test.step("Добавляем навык как «могу помочь»", async () => {
             await profilePage.addCanHelpSkill(tag);
+        });
 
+        await test.step("Появился один чип навыка", async () => {
             await expect(profilePage.skillChip(tag)).toHaveCount(1);
         });
 
